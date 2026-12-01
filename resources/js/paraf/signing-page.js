@@ -1,5 +1,15 @@
 import { openPdf, VirtualPages } from './pdf-viewer';
-import { createPad, INK_COLORS, padToPng, photoToPng, resizePad, SIGNATURE_FONTS, typedToPng } from './signature-capture';
+import {
+    createPad,
+    INK_COLORS,
+    padToPng,
+    photoToPng,
+    readAutoSmoothPreference,
+    resizePad,
+    SIGNATURE_FONTS,
+    typedToPng,
+    writeAutoSmoothPreference,
+} from './signature-capture';
 
 const ACTIONABLE = ['SIGNATURE', 'INITIAL', 'TEXT', 'CHECKBOX'];
 const POLL_MS = 30000;
@@ -38,7 +48,7 @@ export default function signingPage(config) {
         loadError: null,
         highlightId: null,
 
-        capture: { open: false, fieldId: null, kind: 'SIGNATURE', mode: 'draw', ink: 'black', text: '', font: SIGNATURE_FONTS[0], uploadPreview: null, busy: false, error: null },
+        capture: { open: false, fieldId: null, kind: 'SIGNATURE', mode: 'draw', ink: 'black', autoSmooth: readAutoSmoothPreference(), text: '', font: SIGNATURE_FONTS[0], uploadPreview: null, busy: false, error: null },
         fonts: SIGNATURE_FONTS,
         inks: INK_COLORS,
 
@@ -84,6 +94,7 @@ export default function signingPage(config) {
 
         destroy() {
             clearInterval(this.pollTimer);
+            pad?.off();
             viewer?.destroy();
         },
 
@@ -220,8 +231,9 @@ export default function signingPage(config) {
                     if (!canvas) return;
                     if (!pad || pad.canvas !== canvas) {
                         pad?.off();
-                        pad = createPad(canvas, INK_COLORS[this.capture.ink]);
+                        pad = createPad(canvas, INK_COLORS[this.capture.ink], { autoSmooth: this.capture.autoSmooth });
                     } else {
+                        pad.setAutoSmooth(this.capture.autoSmooth);
                         resizePad(canvas, pad);
                     }
                 });
@@ -231,6 +243,12 @@ export default function signingPage(config) {
         setInk(ink) {
             this.capture.ink = ink;
             if (pad) pad.penColor = INK_COLORS[ink];
+        },
+
+        toggleAutoSmooth() {
+            this.capture.autoSmooth = !this.capture.autoSmooth;
+            writeAutoSmoothPreference(this.capture.autoSmooth);
+            pad?.setAutoSmooth(this.capture.autoSmooth);
         },
 
         clearPad() {

@@ -162,13 +162,24 @@
                         <canvas data-pad-canvas class="block w-full h-48 sm:h-56 touch-none cursor-crosshair"></canvas>
                         <div class="absolute left-6 right-6 bottom-10 border-b border-dashed pointer-events-none" style="border-color:#cbd5e1"></div>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <p class="text-[11px] text-slate-400">Coret dengan jari, stylus, atau mouse di area putih.</p>
-                        <div class="flex gap-1">
-                            <x-secondary-button size="xs" type="button" x-on:click="undoPad()"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Undo</x-secondary-button>
-                            <x-secondary-button size="xs" type="button" x-on:click="clearPad()"><i data-lucide="eraser" class="w-3.5 h-3.5"></i> Hapus</x-secondary-button>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <x-secondary-button
+                            size="xs"
+                            type="button"
+                            x-on:click="toggleAutoSmooth()"
+                            x-bind:aria-pressed="capture.autoSmooth"
+                            x-bind:class="capture.autoSmooth ? '!bg-emerald-500/20 !border-emerald-500/40 !text-emerald-300 hover:!bg-emerald-500/25' : ''"
+                        >
+                            <i data-lucide="spline" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                            <span>Auto Smooth</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wide opacity-90" x-text="capture.autoSmooth ? 'On' : 'Off'"></span>
+                        </x-secondary-button>
+                        <div class="flex items-center gap-1.5">
+                            <x-secondary-button size="xs" type="button" x-on:click="undoPad()"><i data-lucide="undo-2" class="w-3.5 h-3.5" aria-hidden="true"></i> Undo</x-secondary-button>
+                            <x-secondary-button size="xs" type="button" x-on:click="clearPad()"><i data-lucide="eraser" class="w-3.5 h-3.5" aria-hidden="true"></i> Hapus</x-secondary-button>
                         </div>
                     </div>
+                    <p class="text-[11px] text-slate-400" x-text="capture.autoSmooth ? 'Auto Smooth aktif: getaran tangan diredam dan ujung goresan dirapikan otomatis.' : 'Mode langsung: goresan mengikuti posisi jari, stylus, atau mouse tanpa perataan.'"></p>
                 </div>
 
                 <div x-show="capture.mode === 'type'" x-cloak class="space-y-3">

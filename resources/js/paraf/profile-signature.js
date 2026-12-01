@@ -4,12 +4,22 @@ const FONTS = ['Dancing Script', 'Caveat', 'Sacramento', 'Great Vibes'];
 let capture = null;
 const loadCapture = () => (capture ??= import('./signature-capture'));
 
+function initialAutoSmooth() {
+    try {
+        const stored = localStorage.getItem('paraf:auto-smooth');
+        return stored === null ? true : stored === '1';
+    } catch {
+        return true;
+    }
+}
+
 export default function profileSignature({ name }) {
     let pad = null;
 
     return {
         kind: 'SIGNATURE',
         mode: 'draw',
+        autoSmooth: initialAutoSmooth(),
         typedText: '',
         selectedFont: FONTS[0],
         fonts: FONTS,
@@ -21,32 +31,47 @@ export default function profileSignature({ name }) {
             return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('');
         },
 
+        destroy() {
+            pad?.off();
+        },
+
         open(kind) {
             this.kind = kind;
             this.mode = 'draw';
+            this.autoSmooth = initialAutoSmooth();
             this.error = null;
             this.uploadPreview = null;
             this.typedText = kind === 'INITIAL' ? this.initials() : name;
             this.$dispatch('open-modal', MODAL);
-            this.$nextTick(() => setTimeout(() => this.preparePad(), 50));
+            this.$nextTick(() => setTimeout(() => this.preparePad(true), 50));
         },
 
         setMode(mode) {
             this.mode = mode;
             this.error = null;
-            if (mode === 'draw') this.$nextTick(() => this.preparePad());
+            if (mode === 'draw') this.$nextTick(() => this.preparePad(false));
         },
 
-        async preparePad() {
-            const { createPad, INK_COLORS, resizePad } = await loadCapture();
+        async preparePad(shouldClear = false) {
+            const { createPad, INK_COLORS, readAutoSmoothPreference, resizePad } = await loadCapture();
             const canvas = this.$refs.padCanvas;
             if (!canvas || !canvas.offsetWidth) return;
-            if (pad) {
+            this.autoSmooth = readAutoSmoothPreference();
+            if (pad && pad.canvas === canvas) {
+                pad.setAutoSmooth(this.autoSmooth);
                 resizePad(canvas, pad);
-                pad.clear();
+                if (shouldClear) pad.clear();
             } else {
-                pad = createPad(canvas, INK_COLORS.black);
+                pad?.off();
+                pad = createPad(canvas, INK_COLORS.black, { autoSmooth: this.autoSmooth });
             }
+        },
+
+        async toggleAutoSmooth() {
+            this.autoSmooth = !this.autoSmooth;
+            const { writeAutoSmoothPreference } = await loadCapture();
+            writeAutoSmoothPreference(this.autoSmooth);
+            pad?.setAutoSmooth(this.autoSmooth);
         },
 
         clearPad() {
